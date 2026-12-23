@@ -532,6 +532,28 @@ Known states, from mildest to worst (docs/notebook/write-ordering-and-the-barrie
 
 The ladder, as climbed, with the numbers. Newest first.
 
+### 2026-12-23 — build `ceff042` (0.2.0), Kingston DataTraveler Max 256 GB (USB)
+
+The ladder for the 0.2.0 release: the first since September, with lwext4's
+write path changed in between. Every rung green, nothing to fix.
+
+| rung | result |
+|---|---|
+| probe | the stick's previous volume (238 GiB, one 14.7 GB file) mounted read-write on insertion, accounting agrees |
+| format | `prepare-device` with `EXT4_SIZE=8g`: `partitionDisk … EXT4` formatted through `newfs_fskit` first time, about a second; no fallback |
+| clean mount | after the replug: read-write in under a second, 1,920,357 × 4 KiB, no replay line, `free-space accounting agrees` |
+| flood | `cp -R` of a synthetic corpus — 2,032 files, 2.08 GB, partial tails, empty files, spaces and unicode in names, an xattr per file — in 17.7 s (118 MB/s); no warning in the log |
+| timed eject | 1 s: `unmount()`, `volume closed` |
+| cold verify | replug, then `verify_copy.sh`: **2,032 of 2,032 identical, 0 different, 0 missing, 0 wrong size**; the xattrs identical too |
+| e2fsck -fn | clean; 2 advisory "extent tree could be shorter" lines (28 in September) |
+| fragstat | 1,824 files with data, 1,845 extents, 1.0 per file, 1,099 KB per extent, worst 6 extents for 500 MB (2.0 per file, worst 9, in September) |
+| deep kill | `EXT4_KILL_DEVICE=disk6s2`: 18 of 18; remounts including replay 0–2 s; the deep round replayed 98 transactions / 3,904 blocks in 141 ms |
+| pull | three rounds: mount rw, remount rw, `e2fsck -fn` 0, `e2fsck -fy` 0, 408 / 960 / 360 synced files, none missing or wrong; replays of 34 / 81 / 31 transactions in 51 / 70 / 57 ms |
+
+As in September, each pull recorded `unmountFailed`, which is the truth about
+a stick that left mid-write, and the read-only check before each replay logged
+the stale-checksum warnings described in §3.
+
 ### 2026-09-05 — build `7bd5746`, Kingston DataTraveler Max 256 GB (USB)
 
 The re-verification after patches 0062–0079 touched the write path. Two

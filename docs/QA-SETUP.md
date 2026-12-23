@@ -26,17 +26,19 @@ written for and the one state it is never seen in by a new user.
 | 3 | Turn on **open_ext4 (ext2/3/4)** | within about two seconds the dot goes green and the window says ext4 is ready |
 | 4 | Continue → **Start at Login** | dot green; System Settings → General → Login Items lists Ext4Mac |
 | 5 | Continue → **Allow Notifications** | exactly ONE system dialog; allowing turns the dot green |
+| 5a | Click the window's close button | a dialog: "Finish setting up Ext4Mac?", naming the steps not seen yet, with **Keep Setting Up** as the default button. Click it. This has to come before step 10: a setup that reached the last step once is not asked again (11d) |
 | 6 | Continue → **Skip** on Disk Utility | dot grey, no error, and the wizard moves on |
 | 7 | Continue → **Mount the sample volume** | the Finder opens on *Ext4Mac Sample* with README.txt in it; the window says where it is mounted |
 | 8 | Copy a file into it, then **Eject the sample volume** | it disappears from the Finder; `hdiutil info` lists no `ext4mac-sample` image |
 | 9 | Continue → **Show me** | the menu-bar icon blinks three times and takes the accent colour, a callout appears beside it, and the menu opens when you click the callout's button |
 | 10 | Close the menu | the second callout appears; **Done** moves to the last step |
 | 11 | **Finish** | the window closes with no further question |
-| 11a | Reopen it, stop on any middle step, and close the window | a dialog: "Finish setting up Ext4Mac?", naming the steps not seen yet, with **Keep Setting Up** as the default button |
-| 11b | Reopen, turn the extension OFF in System Settings, then close the window | the same dialog, headed "Ext4Mac will not mount anything yet" and listing the approval |
-| 11c | Click **Keep Setting Up**, mount the sample volume, then close the window again | the dialog names the mounted sample volume as something that will be ejected |
+| 11a | Turn the extension OFF in System Settings, then reopen the assistant from the menu | it opens on the approval step, not on Welcome |
+| 11b | Close the window | the dialog from step 5a, headed "Ext4Mac will not mount anything yet" and listing the approval |
+| 11c | Click **Keep Setting Up**, turn the extension back ON, mount the sample volume, then close the window again | the dialog names the mounted sample volume as something that will be ejected |
 | 11d | Walk to the last step, press **Finish**, reopen from the menu and close it | no dialog: a setup finished once is not asked about again |
 | 11e | While the window is open, press ⌘-Tab and look at the Dock | Ext4Mac is in both, with its own icon. It is an accessory app the rest of the time, so this is the one moment it should appear |
+| 11e2 | Press ⌘Q while the window is open | "Quit Ext4Mac?", with **Close Window**, **Quit Ext4Mac** and **Cancel**: quitting stops the whole agent, which is seldom what was meant. Click Cancel |
 | 11f | Close the window and look again | the Dock tile is gone and only the menu-bar icon remains |
 
 Then the parts that are about not being a nuisance:
@@ -47,6 +49,7 @@ Then the parts that are about not being a nuisance:
 | 13 | Menu-bar icon → **Setup Assistant…** | it opens again, everything green |
 | 14 | Menu-bar icon → **Add to Disk Utility…** step, then open Disk Utility | ext4 appears in the Erase menu's format list |
 | 15 | Turn the extension OFF in System Settings, quit and reopen Ext4Mac | the window opens at the approval step |
+| 15a | With the extension still OFF, plug in a disk with a Linux partition | an Ext4Mac notification says the extension is switched off, and clicking it opens System Settings; the menu lists the disk as not mounted. Click **Ignore** if macOS says the disk is not readable |
 | 16 | Close it without approving, then quit and reopen | no window — dismissed for this build — and the menu header says "registered, not approved" |
 | 17 | `defaults delete dev.h3ct0r.ext4mac`, re-approve, quit and reopen | no window: a working install is never walked through |
 | 18 | `make install` (a new build), quit and reopen with the extension approved | still no window |
