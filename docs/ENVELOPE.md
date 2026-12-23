@@ -208,7 +208,9 @@ Macs are not supported: no Intel or universal build is produced or tested.
   reordered write, differential round trip and LUKS container. 36 hostile
   fixtures, one per finding, each proven red before its fix and green after.
 - **Nightly** (`nightly.yml`): an hour of fuzzing each way with the corpus
-  that has been growing across runs, and an offline soak.
+  that has been growing across runs, and an offline soak. A job GitHub has
+  no macOS runner for is tried once more, three hours later
+  (`nightly-retry.yml`).
 - **Only on a Mac with the extension installed and approved**
   (`make validate`, `make soak`): the mounted stages -- the real FSKit mount,
   crash snapshots by `SIGSTOP`, kill-recovery, mounted LUKS, newfs, scale,

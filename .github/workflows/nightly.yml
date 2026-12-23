@@ -15,6 +15,9 @@
 # A red night files itself: the last job opens (or comments on) an issue
 # labelled `nightly`, and the next green night closes it. The first red night
 # with a real crash in it went eight days without anyone looking.
+#
+# A job GitHub had no macOS runner for is tried once more, three hours later:
+# nightly-retry.yml.
 name: nightly
 
 on:
@@ -215,6 +218,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           FUZZ_RESULT: ${{ needs.long-fuzz.result }}
           SOAK_RESULT: ${{ needs.offline-soak.result }}
         run: bash scripts/ci_nightly_report.sh

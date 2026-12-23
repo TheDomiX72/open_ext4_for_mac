@@ -201,6 +201,8 @@ headings to be edited into one.
   Setup Assistant.
 - The nightly no longer counts libFuzzer's slow-unit reports as findings, and
   keeps its artifacts ninety days.
+- A nightly job GitHub had no macOS runner for is tried once more, three hours
+  later, and the nightly's issue says that it never started.
 
 ## [0.2.0] - 2026-09-30
 

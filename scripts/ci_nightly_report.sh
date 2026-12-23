@@ -10,8 +10,11 @@
 # Run by the nightly's last job, never by hand. Needs:
 #   GH_TOKEN, GH_REPO   issues: write, actions: read
 #   RUN_ID, RUN_URL     this run
+#   RUN_ATTEMPT         1, or 2 when nightly-retry.yml tried again
 #   FUZZ_RESULT, SOAK_RESULT   needs.<job>.result
 set -euo pipefail
+
+. "$(dirname "$0")/ci_nightly_lib.sh"
 
 : "${RUN_ID:?}" "${RUN_URL:?}" "${FUZZ_RESULT:?}" "${SOAK_RESULT:?}"
 LABEL=nightly
@@ -47,15 +50,41 @@ fi
 # that lost its runner never gets to say anything.
 body=$(mktemp)
 trap 'rm -f "$body"' EXIT
+jobs_like() {  # jobs_like <jq condition>: how many of the night's jobs meet it
+    gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+        --jq "$NIGHTLY_JQ tested | select($1) | .name" | wc -l | tr -d ' '
+}
+lost=$(jobs_like 'never_started')
+ran=$(jobs_like 'never_started | not')
+broke=$(jobs_like '(never_started | not) and .conclusion != "success"')
 {
     echo "Nightly run: $RUN_URL"
     echo ""
+    # A night GitHub had no machine for read like a night with a finding in
+    # it (six of fifteen from 2026-12-09). Said first, and only when nothing
+    # that ran went wrong.
+    if [ "$lost" -gt 0 ] && [ "$broke" -eq 0 ]; then
+        if [ "$ran" -eq 0 ]; then
+            echo "**Nothing ran.** GitHub had no macOS runner for any of tonight's jobs, so this says nothing about the code."
+        else
+            echo "**Every job that got a machine passed.** GitHub had no macOS runner for the rest."
+        fi
+        echo ""
+    fi
+    if [ "$lost" -gt 0 ]; then
+        if [ "${RUN_ATTEMPT:-1}" -eq 1 ]; then
+            echo "What never started is tried once more, about three hours from now (nightly-retry.yml)."
+        else
+            echo "This was the retry; what never started waits for the next scheduled night."
+        fi
+        echo ""
+    fi
     echo "| job | result | failed step |"
     echo "|---|---|---|"
     gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
-        --jq '.jobs[] | select(.name != "file the night")
+        --jq "$NIGHTLY_JQ"' tested
               | [.steps[]? | select(.conclusion == "failure") | .name] as $failed
-              | "| \(.name) | \(.conclusion // .status) | \(if .conclusion == "success" then "" elif ($failed | length) == 0 then "(none: runner lost, timed out or cancelled)" else ($failed | join(", ")) end) |"'
+              | "| \(.name) | \(.conclusion // .status) | \(if .conclusion == "success" then "" elif never_started then "(never started: no macOS runner available)" elif ($failed | length) == 0 then "(none: runner lost, timed out or cancelled)" else ($failed | join(", ")) end) |"'
     echo ""
     # The sanitizer's one-line verdict and the top of its stack say more than
     # any job name. Pulled per failed job; a log that is gone is skipped.

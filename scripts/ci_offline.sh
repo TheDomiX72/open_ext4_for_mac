@@ -120,6 +120,10 @@ stage selftest       ./build/Ext4Mac.app/Contents/MacOS/Ext4Mac selftest
 stage release        bash scripts/check_release.sh
 stage uninstall      bash Tests/run_uninstall_tests.sh
 
+# What the nightly tells a person about a night GitHub had no machine for,
+# and which of its jobs are tried again. No network: `gh` is a stand-in.
+stage nightly        bash Tests/run_nightly_tests.sh
+
 # Suites added by later phases. Each is listed the day it exists, so that
 # forgetting to register one shows up as a shorter summary rather than as
 # nothing at all:

@@ -268,6 +268,9 @@ validate:  ## every stage, including the Linux-kernel and mounted ones
 validate-asan:  ## validate on the sanitizer core
 	@bash scripts/run_full_validation.sh --asan
 
+test-nightly:  ## the nightly's issue and its retry, against a stand-in for gh
+	@bash Tests/run_nightly_tests.sh
+
 # shellcheck and actionlint, pinned, through Docker. CI's lint job runs the
 # same script.
 lint:  ## shellcheck the scripts and actionlint the workflows
