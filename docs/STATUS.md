@@ -6,8 +6,7 @@ measurements — lives in [the notebook](notebook/README.md); this page is the
 summary. What the driver will and will not mount is [ENVELOPE.md](ENVELOPE.md),
 which is checked against the code on every test run.
 
-Last updated 2026-09-07: the Setup Assistant, and erasing a physical disk
-as ext4 from Disk Utility.
+Last updated 2026-12-23: 0.2.0 published, and the hardware loop run on it.
 
 | phase | state |
 |---|---|
@@ -18,7 +17,7 @@ as ext4 from Disk Utility.
 | correctness harness | complete: image suites, crash consistency, reordered writes, differential vs Linux, replay speed, fuzzing, mounted driver |
 | encrypted volumes | complete: LUKS1 and LUKS2, unlock from the menu bar or the command line |
 | first run | complete: a Setup Assistant walks approval, login item, notifications, Disk Utility and a bundled sample volume, then points at the menu-bar icon |
-| distribution | complete: **v0.1.0 published 2026-09-06** — signed, notarized and stapled DMG on the Releases page, cut by `make release` and the release workflow |
+| distribution | complete: **v0.2.0 published 2026-12-23** — signed, notarized and stapled DMG on the Releases page, cut by `make release` and the release workflow; v0.1.0 was 2026-09-06 |
 
 ## What works today
 
