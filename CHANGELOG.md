@@ -9,8 +9,21 @@ headings to be edited into one.
 
 ## [Unreleased]
 
-### Added
+## [0.2.0] - 2026-12-23
 
+A first run that sets itself up, ext inside LVM read-only, every ext disk in
+the menu, Disk Utility erasing a physical disk as ext4, and large copies
+several times faster. Many fixes, some of them for bugs that could corrupt a
+file or a volume, so upgrading is recommended. The core is now this project's
+own fork of lwext4, kept in this repository.
+
+**Upgrading from 0.1.0.** macOS 26 is now required. Replace the app and open
+it; expect macOS to ask for the extension's approval again, and the Setup
+Assistant opens at that step by itself. If you added ext4 to Disk Utility
+with 0.1.0, the assistant offers "Update Disk Utility Support…": the old copy
+cannot erase a physical disk.
+
+### Added
 - **Every ext disk is in the menu**, not only encrypted ones: *mounted*,
   *mounted read-only* with the reason, or *not mounted* with the extension's
   own reason, each with Show in Finder, Eject (which names what is holding a
@@ -31,9 +44,105 @@ headings to be edited into one.
 - A persistent **Hide Menu Bar Icon** preference. Hiding the icon keeps the
   background agent running; reopen the running app or use `menu-bar show` to
   restore it. `menu-bar hide` and `menu-bar status` are also available.
+- **The licences travel with the app.** `LICENSE` and a new
+  `THIRD_PARTY_NOTICES.md` -- every copyright notice and licence of the code
+  this project did not write: lwext4's BSD and GPL files, the RSA MD4 notice,
+  Argon2 and BLAKE2 -- ship inside the app's Resources and in the DMG, and the
+  About panel names the app's licence. Changes this project makes to lwext4
+  keep each file's own licence.
+- **A Setup Assistant.** The first launch now opens one window that walks the
+  whole install: approve the extension, start at login, allow notifications,
+  add ext2/3/4 to Disk Utility with the standard administrator prompt, mount a
+  sample ext4 volume that ships inside the app, and a short tour of the
+  menu-bar icon. Reopen it from the menu, or with `Ext4Mac setup`. While it
+  is open the app has a Dock tile and a place in ⌘-Tab, so a window you
+  clicked away from can be found again.
+- `Ext4Mac setup --check [--json]` prints the same checklist without a window
+  and exits 1 when something is missing, so a script can ask.
+- `Ext4Mac selftest --mount` mounts the bundled sample volume, reads a file
+  back through the driver and ejects it — the install proven end to end.
+- An application icon: a dark tile carrying the word `ext4`, drawn at three
+  levels of detail so it stays legible down to 16 px.
+- Closing the Setup Assistant before it is finished asks first, naming the
+  steps not seen yet, anything still missing, and a sample volume that would
+  be ejected. It stays quiet for skipped steps, warnings, the last screen, and
+  a setup already completed.
+
+### Changed
+- File data takes one path through the driver. Where a write lands --
+  overwrite, preallocated space, a hole, past the end -- is decided by one
+  mapping step that takes the block number, instead of four branches tied
+  together by a count derived from the file size; three bugs this year lived
+  in that coupling. Every new block on an extent file is allocated unwritten
+  and marked written only after its data is on the medium, so a write that
+  fails halfway never leaves another file's old bytes readable.
+- Large copies onto an ext4 volume are several times faster and cost the
+  driver a twentieth of the CPU they did. Checksumming the allocation
+  bitmaps -- recomputed whole for every block allocated -- was 88% of it,
+  one byte at a time; it now uses the CPU's CRC32C instruction. Four writers
+  on a disk image went from ~95 MiB/s to 540–810 MiB/s.
+- Finder answers faster during a large copy onto an ext4 volume. Lookups,
+  listings and attribute reads no longer queue behind file data already
+  waiting for the core, and the bulk calls they still wait behind are short.
+  Measured on a disk image with four writers: p99 lookup latency went from
+  245–270 ms to 7–11 ms, and the median from ~75 ms to under 2 ms.
+- The Setup Assistant opens on the step that needs attention for anyone
+  who has finished it before -- an update that lost the approval opens on
+  the approval step. ⌘Q in it asks whether to close the window or quit
+  Ext4Mac, which stops it watching for disks. A copy run from the disk
+  image or from where it was downloaded is told to move to Applications
+  instead of being shown a hidden system path. The checklist marks each
+  step with a symbol and a spoken state, not by colour alone.
+- `Ext4Mac <command> --help` describes that command; `Ext4Mac status` exits
+  0 only when the extension is enabled; a wrong command line exits 2 for
+  every command. `Ext4Mac setup` run from Terminal opens the assistant in
+  its own menu-bar agent instead of turning the terminal into one, and
+  `unlock` says how to mount the disk it just unlocked.
+- The passphrase prompt names the drive by its model and size, and says the
+  key is kept in the keychain until Forget Key.
+- A wrong passphrase offers Try Again. While the extension is not switched
+  on, the menu says ext4 disks will not mount and carries the item that opens
+  System Settings. Opening the app while it is already running opens the
+  Setup Assistant.
+- The nightly no longer counts libFuzzer's slow-unit reports as findings, and
+  keeps its artifacts ninety days.
+- A nightly job GitHub had no macOS runner for is tried once more, three hours
+  later, and the nightly's issue says that it never started.
+- **macOS 26 or later is required.** The app used to declare 15.4, where it
+  had never been built or tested; FSKit's interface changed between the 15.x
+  SDK and 26, and this driver is written against 26.
+- `make validate` runs the mounted data suite as stage 13: a file written
+  through a real FSKit mount must read back byte for byte. It is the suite
+  that found the preallocated-tail corruption, and until now it ran only by
+  hand.
+- A failed nightly fuzz run opens a GitHub issue, and the next green one
+  closes it. The campaign's corpus is distilled after every run and kept
+  within a size budget, instead of growing until it filled the project's
+  cache.
+- The first run is no longer three NSAlerts. They fired before the menu-bar
+  icon existed, gave "registered but not approved" and "not registered at all"
+  the same sentence, and stopped watching for the approval after two minutes
+  in silence.
+- The menu header asks FSKit what it thinks of the module when the menu opens,
+  instead of checking that a file exists in /Applications — a bundle sitting
+  there unapproved used to report itself as installed and ready.
+- `Ext4Mac setup` hands the request to the agent that is already running
+  instead of starting a second one, which would have been a second identical
+  menu-bar icon watching the same disks. The window also opens on the display
+  the pointer is on, rather than wherever `center()` decided.
+- **lwext4 is an in-tree fork, not a submodule plus 79 patch files.**
+  `Core/lwext4` is tracked source ([FORK.md](Core/lwext4/FORK.md)); its
+  history is upstream `58bcf89a` as imported, then one commit per former
+  patch with its original reason, author and date. Every change and why is in
+  [docs/lwext4-changes.md](docs/lwext4-changes.md), and `make lwext4-diff`
+  shows the difference from upstream. `make patch`, `check-patches`,
+  `repatch`, `unpatch` and `ALLOW_UNAPPLIED_PATCHES` are gone; a clone needs
+  no `git submodule` step, and a GitHub source archive is now the complete
+  source. Build numbers (the commit count) jump by 86 here.
+  Upgrading an existing checkout: `make check-patches` must be green first,
+  then `git submodule deinit -f Core/lwext4` before pulling.
 
 ### Fixed
-
 - **Deleting or emptying a file that begins with a gap gave no space back.**
   A file written by seeking ahead first -- a download in progress, a disk
   image -- kept every block when it was deleted or truncated, and a truncate
@@ -160,124 +269,6 @@ headings to be edited into one.
   disk4` finds the disk's key.
 - Clicking away from the Setup Assistant's menu-bar tour left the menu armed
   to jump the assistant forward the next time it was opened.
-
-
-### Changed
-
-- File data takes one path through the driver. Where a write lands --
-  overwrite, preallocated space, a hole, past the end -- is decided by one
-  mapping step that takes the block number, instead of four branches tied
-  together by a count derived from the file size; three bugs this year lived
-  in that coupling. Every new block on an extent file is allocated unwritten
-  and marked written only after its data is on the medium, so a write that
-  fails halfway never leaves another file's old bytes readable.
-- Large copies onto an ext4 volume are several times faster and cost the
-  driver a twentieth of the CPU they did. Checksumming the allocation
-  bitmaps -- recomputed whole for every block allocated -- was 88% of it,
-  one byte at a time; it now uses the CPU's CRC32C instruction. Four writers
-  on a disk image went from ~95 MiB/s to 540–810 MiB/s.
-- Finder answers faster during a large copy onto an ext4 volume. Lookups,
-  listings and attribute reads no longer queue behind file data already
-  waiting for the core, and the bulk calls they still wait behind are short.
-  Measured on a disk image with four writers: p99 lookup latency went from
-  245–270 ms to 7–11 ms, and the median from ~75 ms to under 2 ms.
-- The Setup Assistant opens on the step that needs attention for anyone
-  who has finished it before -- an update that lost the approval opens on
-  the approval step. ⌘Q in it asks whether to close the window or quit
-  Ext4Mac, which stops it watching for disks. A copy run from the disk
-  image or from where it was downloaded is told to move to Applications
-  instead of being shown a hidden system path. The checklist marks each
-  step with a symbol and a spoken state, not by colour alone.
-- `Ext4Mac <command> --help` describes that command; `Ext4Mac status` exits
-  0 only when the extension is enabled; a wrong command line exits 2 for
-  every command. `Ext4Mac setup` run from Terminal opens the assistant in
-  its own menu-bar agent instead of turning the terminal into one, and
-  `unlock` says how to mount the disk it just unlocked.
-- The passphrase prompt names the drive by its model and size, and says the
-  key is kept in the keychain until Forget Key.
-- A wrong passphrase offers Try Again. While the extension is not switched
-  on, the menu says ext4 disks will not mount and carries the item that opens
-  System Settings. Opening the app while it is already running opens the
-  Setup Assistant.
-- The nightly no longer counts libFuzzer's slow-unit reports as findings, and
-  keeps its artifacts ninety days.
-- A nightly job GitHub had no macOS runner for is tried once more, three hours
-  later, and the nightly's issue says that it never started.
-
-## [0.2.0] - 2026-09-30
-
-A first run that sets itself up, Disk Utility erasing a physical disk as
-ext4, and eight fixes in the filesystem core, most of them for damaged
-volumes. The core is now this project's own fork of lwext4, kept in this
-repository.
-
-**Upgrading from 0.1.0.** macOS 26 is now required. Replace the app and open
-it; expect macOS to ask for the extension's approval again, and the Setup
-Assistant opens at that step by itself. If you added ext4 to Disk Utility
-with 0.1.0, the assistant offers "Update Disk Utility Support…": the old copy
-cannot erase a physical disk.
-
-### Added
-- **The licences travel with the app.** `LICENSE` and a new
-  `THIRD_PARTY_NOTICES.md` -- every copyright notice and licence of the code
-  this project did not write: lwext4's BSD and GPL files, the RSA MD4 notice,
-  Argon2 and BLAKE2 -- ship inside the app's Resources and in the DMG, and the
-  About panel names the app's licence. Changes this project makes to lwext4
-  keep each file's own licence.
-- **A Setup Assistant.** The first launch now opens one window that walks the
-  whole install: approve the extension, start at login, allow notifications,
-  add ext2/3/4 to Disk Utility with the standard administrator prompt, mount a
-  sample ext4 volume that ships inside the app, and a short tour of the
-  menu-bar icon. Reopen it from the menu, or with `Ext4Mac setup`. While it
-  is open the app has a Dock tile and a place in ⌘-Tab, so a window you
-  clicked away from can be found again.
-- `Ext4Mac setup --check [--json]` prints the same checklist without a window
-  and exits 1 when something is missing, so a script can ask.
-- `Ext4Mac selftest --mount` mounts the bundled sample volume, reads a file
-  back through the driver and ejects it — the install proven end to end.
-- An application icon: a dark tile carrying the word `ext4`, drawn at three
-  levels of detail so it stays legible down to 16 px.
-- Closing the Setup Assistant before it is finished asks first, naming the
-  steps not seen yet, anything still missing, and a sample volume that would
-  be ejected. It stays quiet for skipped steps, warnings, the last screen, and
-  a setup already completed.
-
-### Changed
-- **macOS 26 or later is required.** The app used to declare 15.4, where it
-  had never been built or tested; FSKit's interface changed between the 15.x
-  SDK and 26, and this driver is written against 26.
-- `make validate` runs the mounted data suite as stage 13: a file written
-  through a real FSKit mount must read back byte for byte. It is the suite
-  that found the preallocated-tail corruption, and until now it ran only by
-  hand.
-- A failed nightly fuzz run opens a GitHub issue, and the next green one
-  closes it. The campaign's corpus is distilled after every run and kept
-  within a size budget, instead of growing until it filled the project's
-  cache.
-- The first run is no longer three NSAlerts. They fired before the menu-bar
-  icon existed, gave "registered but not approved" and "not registered at all"
-  the same sentence, and stopped watching for the approval after two minutes
-  in silence.
-- The menu header asks FSKit what it thinks of the module when the menu opens,
-  instead of checking that a file exists in /Applications — a bundle sitting
-  there unapproved used to report itself as installed and ready.
-- `Ext4Mac setup` hands the request to the agent that is already running
-  instead of starting a second one, which would have been a second identical
-  menu-bar icon watching the same disks. The window also opens on the display
-  the pointer is on, rather than wherever `center()` decided.
-- **lwext4 is an in-tree fork, not a submodule plus 79 patch files.**
-  `Core/lwext4` is tracked source ([FORK.md](Core/lwext4/FORK.md)); its
-  history is upstream `58bcf89a` as imported, then one commit per former
-  patch with its original reason, author and date. Every change and why is in
-  [docs/lwext4-changes.md](docs/lwext4-changes.md), and `make lwext4-diff`
-  shows the difference from upstream. `make patch`, `check-patches`,
-  `repatch`, `unpatch` and `ALLOW_UNAPPLIED_PATCHES` are gone; a clone needs
-  no `git submodule` step, and a GitHub source archive is now the complete
-  source. Build numbers (the commit count) jump by 86 here.
-  Upgrading an existing checkout: `make check-patches` must be green first,
-  then `git submodule deinit -f Core/lwext4` before pulling.
-
-### Fixed
 - **Files created on a volume with a damaged superblock field were
   themselves damaged.** The superblock says how much extra space each new
   inode reserves; when that number was not a multiple of four, every file
